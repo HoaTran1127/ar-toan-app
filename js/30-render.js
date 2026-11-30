@@ -312,6 +312,8 @@ function render() {
   const vo = $('valueOut');
   if (state.step >= m.showFromStep() && showText) { vo.style.display = 'block'; vo.innerHTML = m.value(state); }
   else vo.style.display = 'none';
+  const primary = m.params()[0];
+  if (primary && $('primaryValue')) $('primaryValue').textContent = state[primary.key];
   const ceil = ceilingFor(state.M);
   $('ceilingOut').textContent = ceil == null ? 'trần lượt lên bảng: (chưa có sĩ số)'
     : `trần lượt lên bảng: ${ceil} (clamp(round(${state.M}/3), 12, 16))`;
