@@ -11,10 +11,16 @@ async function tryHandModel() {
     return true;
   } catch (e) { $('handStat').textContent = "không tải được mô hình nhận diện tay → cô dùng +1/+5."; return false; }
 }
+function cancelCamStart() {
+  camGen++; camStarting = false; // stream đến muộn sẽ bị dọn ở chốt myGen trong startCam
+  $('btnCam').textContent = "Bật camera";
+  $('handStat').textContent = "Đã huỷ chờ quyền camera — cô dạy tiếp bằng chuột và nút +/−, hoặc bấm Bật camera khi sẵn sàng.";
+}
 async function startCam() {
-  if (camStarting) return; // đang bật dở → bỏ qua lần bấm tiếp (chống bấm đúp tạo 2 vòng detect)
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('handStat').textContent = "máy không có quyền camera — dùng +1/+5."; return; }
-  camStarting = true; $('btnCam').disabled = true;
+  if (camStarting) { cancelCamStart(); return; } // đang chờ quyền → bấm nữa là huỷ, không kẹt màn hình chờ
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('handStat').textContent = "Máy/trình duyệt này không có camera — cô dùng chuột và nút +/− thay thế."; return; }
+  camStarting = true; $('btnCam').textContent = "Đang chờ quyền… bấm để huỷ";
+  $('handStat').textContent = "Trình duyệt đang hỏi quyền camera — chọn Cho phép để bật, hoặc bấm nút trên để huỷ và dạy bằng chuột.";
   const myGen = ++camGen;
   try {
     const s = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
@@ -25,8 +31,12 @@ async function startCam() {
     if (!handLandmarker) await tryHandModel();
     if (myGen !== camGen) { stopCam(); return; }
     loopDetect();
-  } catch (e) { $('handStat').textContent = "không bật được camera (" + e.name + ") → dùng +1/+5."; }
-  finally { if (myGen === camGen) { camStarting = false; $('btnCam').disabled = false; } }
+  } catch (e) {
+    if (myGen === camGen) $('handStat').textContent = e.name === "NotAllowedError"
+      ? "Quyền camera đã bị từ chối — cô dạy tiếp bằng chuột và nút +/−; muốn bật lại thì cấp quyền camera cho trang trong cài đặt trình duyệt rồi bấm Bật camera."
+      : "Không bật được camera (" + e.name + ") — cô dạy tiếp bằng chuột và nút +/−.";
+  }
+  finally { if (myGen === camGen) { camStarting = false; if (!state.camOn) $('btnCam').textContent = "Bật camera"; } }
 }
 function stopCam() {
   camGen++; camStarting = false; $('btnCam').disabled = false; // vô hiệu hoá mọi startCam đang pending
@@ -35,6 +45,7 @@ function stopCam() {
   const v = $('cam'); if (v) v.srcObject = null; // xoá khung hình đông cứng khỏi DOM
   $('videoWrap').classList.remove('show');
   state.camOn = false; $('camLed').classList.remove('cam'); $('btnCam').classList.remove('on'); $('btnCam').textContent = "Bật camera";
+  $('handStat').textContent = "Camera đã tắt — cô dạy tiếp bằng chuột và nút +/−.";
 }
 function loopDetect() {
   const v = $('cam');
@@ -43,7 +54,9 @@ function loopDetect() {
       try {
         const res = handLandmarker.detectForVideo(v, performance.now());
         const n = res.landmarks ? res.landmarks.length : 0;
-        let stat = `camera thấy ${n} bàn tay (cận dưới số em — cộng tay nếu máy bỏ sót)`;
+        let stat = n === 0
+          ? "chưa thấy bàn tay — đưa tay vào giữa khung hình, đủ sáng, cách camera khoảng một cánh tay; hoặc dùng chuột và nút +/−"
+          : `camera thấy ${n} bàn tay (cận dưới số em — cộng tay nếu máy bỏ sót)`;
         if ($('handDrive').checked && state.step >= 1 && n > 0) {
           const lm = res.landmarks[0], m = MDL();
           if (m.twoHands) {

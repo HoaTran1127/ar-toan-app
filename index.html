@@ -144,8 +144,8 @@
       <div class="muted small" style="margin-top:6px">Mặc định TẮT. Không lưu khung hình, không tên, không xếp hạng.</div>
       <label class="small" style="display:block;margin-top:6px"><input type="checkbox" id="handDrive" checked />
         dùng ngón tay điều khiển mô hình</label>
-      <div class="video-wrap" id="videoWrap"><video id="cam" autoplay playsinline muted></video>
-        <div class="muted small" id="handStat">đang thử nhận diện bàn tay…</div></div>
+      <div class="muted small" id="handStat" role="status" aria-live="polite" style="margin-top:6px">Camera đang tắt — cô vẫn dạy bằng chuột và nút +/− được.</div>
+      <div class="video-wrap" id="videoWrap"><video id="cam" autoplay playsinline muted></video></div>
     </div>
 
     <div class="sec" id="voteSec">
